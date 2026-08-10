@@ -38,6 +38,10 @@ gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
 gem "image_processing", "~> 1.2"
+# Extract learner-owned English texts from imported EPUB and PDF files.
+gem "nokogiri"
+gem "pdf-reader", "~> 2.15"
+gem "rubyzip", "~> 3.0"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem

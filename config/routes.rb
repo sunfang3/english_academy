@@ -1,6 +1,9 @@
 Rails.application.routes.draw do
-  mount RailsIcons::Engine, at: '/rails_icons'
+  mount RailsIcons::Engine, at: "/rails_icons"
   root "pages#home"
+  resources :books, only: %i[new create show]
+  get "chapters/:chapter_id/read", to: "readers#show", as: :reader
+  post "chapters/:chapter_id/explain", to: "explanations#create", as: :chapter_explanation
   mount ActionCable.server => "/cable"
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
