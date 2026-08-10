@@ -49,6 +49,13 @@ class ReadingFlowTest < ActionDispatch::IntegrationTest
     payload = response.parsed_body
     assert_equal "非凡的；引人注目的", payload["meaning"]
     assert_equal false, payload["cached"]
+    assert_predicate payload["lookup_id"], :present?
+    assert_equal false, payload["saved"]
+    assert_nil payload["vocabulary_entry_id"]
+
+    post vocabulary_entries_path, params: { word_lookup_id: payload["lookup_id"] }, as: :json
+    assert_response :success
+    vocabulary_entry_id = response.parsed_body["vocabulary_entry_id"]
 
     assert_no_difference("WordLookup.count") do
       post chapter_explanation_path(@chapter), params: {
@@ -56,6 +63,9 @@ class ReadingFlowTest < ActionDispatch::IntegrationTest
         sentence: "Sentence number one is remarkable."
       }, as: :json
     end
-    assert_equal true, response.parsed_body["cached"]
+    cached_payload = response.parsed_body
+    assert_equal true, cached_payload["cached"]
+    assert_equal true, cached_payload["saved"]
+    assert_equal vocabulary_entry_id, cached_payload["vocabulary_entry_id"]
   end
 end
