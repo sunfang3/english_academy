@@ -107,7 +107,7 @@ No `jobs:` process — Litejob runs inside the web process.
 `.env` (gitignored) is used by Tomo and local tooling:
 
 ```bash
-APP_HOST=english_academy.fanglab.site
+APP_HOST=english-academy.fanglab.site
 ```
 
 Optional:
@@ -215,7 +215,7 @@ Plain HTTP `GET /cable` without a WebSocket upgrade is expected to fail; clients
 
 Config lives under `.tomo/`. Production env is set from `.env` (`APP_HOST`) plus generated secrets.
 
-Slot for this app: **web5**, Puma port **3004**, host **english_academy.fanglab.site**.
+Slot for this app: **web5**, Puma port **3004**, host **english-academy.fanglab.site**.
 
 ```bash
 bundle exec tomo setup   # first time
