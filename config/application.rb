@@ -13,7 +13,7 @@ module EnglishAcademy
     # Persist Litestack SQLite files under storage/ (linked in production deploys).
     # Late evaluation — honors dotenv / LITESTACK_DATA_PATH (see litestack data_path docs).
     config.litestack.data_path = Rails.root.join("storage")
-    
+
 
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
