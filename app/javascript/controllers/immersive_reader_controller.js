@@ -8,12 +8,17 @@ export default class extends Controller {
     this.textScale = Number(localStorage.getItem("lumaTextScale") || "1")
     this.applyTextScale()
     this.closeOnEscape = (event) => event.key === "Escape" && this.closePopover()
+    this.voicesChanged = () => this.refreshEnglishVoices()
+    this.refreshEnglishVoices()
     document.addEventListener("keydown", this.closeOnEscape)
+    window.speechSynthesis?.addEventListener?.("voiceschanged", this.voicesChanged)
   }
 
   disconnect() {
     this.explanationRequest?.abort()
+    this.stopSpeech()
     document.removeEventListener("keydown", this.closeOnEscape)
+    window.speechSynthesis?.removeEventListener?.("voiceschanged", this.voicesChanged)
   }
 
   explainSelection(event) {
@@ -33,6 +38,7 @@ export default class extends Controller {
   }
 
   async openPopover(term, sentence, rect) {
+    this.stopSpeech()
     this.explanationRequest?.abort()
     const request = new AbortController()
     this.explanationRequest = request
@@ -75,7 +81,14 @@ export default class extends Controller {
     this.resultTarget.innerHTML = `
       <div class="meaning-row">
         <strong>${this.escape(data.meaning || "")}</strong>
-        <button type="button" class="speak-button" data-action="immersive-reader#speak" aria-label="Hear pronunciation">↗</button>
+        <button
+          type="button"
+          class="speak-button"
+          data-action="immersive-reader#speak"
+          aria-label="Hear natural English pronunciation"
+          aria-pressed="false"
+          title="Play with the best available English voice"
+        >▶</button>
       </div>
       <div class="word-meta">
         <span>${this.escape(data.pronunciation || "")}</span>
@@ -156,13 +169,98 @@ export default class extends Controller {
     feedback.classList.toggle("error", error)
   }
 
-  speak() {
-    if (!window.speechSynthesis) return
-    window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(this.termTarget.textContent)
-    utterance.lang = "en-US"
-    utterance.rate = 0.82
-    window.speechSynthesis.speak(utterance)
+  speak(event) {
+    const synthesis = window.speechSynthesis
+    const Utterance = window.SpeechSynthesisUtterance
+    const button = event?.currentTarget
+    const text = this.termTarget.textContent.trim()
+    if (!synthesis || !Utterance || !text) return
+
+    if (this.currentUtterance && this.currentSpeechButton === button) {
+      this.stopSpeech()
+      return
+    }
+
+    this.stopSpeech()
+    this.refreshEnglishVoices()
+
+    const utterance = new Utterance(text)
+    const voice = this.preferredEnglishVoice()
+    if (voice) {
+      utterance.voice = voice
+      utterance.lang = voice.lang || "en-US"
+    } else {
+      utterance.lang = "en-US"
+    }
+    utterance.rate = text.split(/\s+/).length > 1 ? 0.9 : 0.94
+    utterance.pitch = 1
+    utterance.volume = 1
+
+    const finish = () => {
+      if (this.currentUtterance !== utterance) return
+
+      this.currentUtterance = null
+      this.currentSpeechButton = null
+      this.setSpeakingState(button, false)
+    }
+    utterance.onend = finish
+    utterance.onerror = finish
+    this.currentUtterance = utterance
+    this.currentSpeechButton = button
+    this.setSpeakingState(button, true)
+
+    try {
+      synthesis.speak(utterance)
+    } catch (_error) {
+      finish()
+    }
+  }
+
+  refreshEnglishVoices() {
+    const voices = window.speechSynthesis?.getVoices?.() || []
+    this.englishVoices = voices.filter((voice) =>
+      /^en(?:[-_]|$)/i.test(voice.lang || "") || /english/i.test(voice.name || "")
+    )
+  }
+
+  preferredEnglishVoice() {
+    return [...(this.englishVoices || [])].sort((left, right) =>
+      this.voiceScore(right) - this.voiceScore(left)
+    )[0]
+  }
+
+  voiceScore(voice) {
+    const name = voice.name || ""
+    const language = (voice.lang || "").toLowerCase().replace("_", "-")
+    let score = language === "en-us" ? 60 : language.startsWith("en-") ? 30 : 10
+
+    if (/natural|neural|premium|enhanced|online/i.test(name)) score += 120
+    if (/google.*english/i.test(name)) score += 90
+    if (/microsoft/i.test(name)) score += 35
+    if (/samantha|ava|allison|susan|serena|daniel|karen|moira|tessa|fiona|alex|tom|zoe|nathan|noelle/i.test(name)) score += 80
+    if (voice.default) score += 5
+    if (/compact|espeak|festival|flite|novelty|zarvox|whisper|bells|boing|bubbles|cellos/i.test(name)) score -= 200
+
+    return score
+  }
+
+  stopSpeech() {
+    if (!this.currentUtterance) return
+
+    const button = this.currentSpeechButton
+    this.currentUtterance = null
+    this.currentSpeechButton = null
+    window.speechSynthesis?.cancel()
+    this.setSpeakingState(button, false)
+  }
+
+  setSpeakingState(button, speaking) {
+    if (!button) return
+
+    button.classList.toggle("speaking", speaking)
+    button.textContent = speaking ? "■" : "▶"
+    button.setAttribute("aria-pressed", speaking)
+    button.setAttribute("aria-label", speaking ? "Stop pronunciation" : "Hear natural English pronunciation")
   }
 
   increaseText() {
@@ -185,6 +283,7 @@ export default class extends Controller {
   }
 
   closePopover() {
+    this.stopSpeech()
     this.popoverTarget.hidden = true
   }
 
