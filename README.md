@@ -9,7 +9,8 @@ The application now includes the first complete learning loop for Chinese middle
 - Import learner-owned EPUB or text-based PDF books (25 MB maximum).
 - Extract ordered chapters and asynchronously generate chapter companion lists for words, phrases, and idioms.
 - Read in an immersive eight-line page, select an unfamiliar word or phrase, and receive a contextual Chinese explanation without leaving the story.
-- Persist each anonymous learner's current chapter, page, percentage, and word lookups in SQLite.
+- Intentionally save or remove contextual explanations in a searchable **My Words** list with the original sentence and chapter source.
+- Persist each anonymous learner's current chapter, page, percentage, word lookups, and saved vocabulary in SQLite.
 
 DeepSeek uses the OpenAI-compatible Chat Completions endpoint. Store its settings in Rails credentials:
 
