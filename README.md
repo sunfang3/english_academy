@@ -1,5 +1,29 @@
 # EnglishAcademy
 
+## Luma reading platform
+
+中文使用说明见 [Luma 用户手册](docs/user-manual.zh-CN.md)。
+
+The application now includes the first complete learning loop for Chinese middle-school ESL readers:
+
+- Import learner-owned EPUB or text-based PDF books (25 MB maximum).
+- Extract ordered chapters and asynchronously generate chapter companion lists for words, phrases, and idioms.
+- Read in an immersive eight-line page, select an unfamiliar word or phrase, and receive a contextual Chinese explanation without leaving the story.
+- Persist each anonymous learner's current chapter, page, percentage, and word lookups in SQLite.
+
+DeepSeek uses the OpenAI-compatible Chat Completions endpoint. Store its settings in Rails credentials:
+
+```yaml
+# bin/rails credentials:edit
+deepseek:
+  api_key: your-key
+  model: deepseek-v4-flash
+```
+
+The application does not read `DEEPSEEK_API_KEY` or `DEEPSEEK_MODEL` from the process environment. The reader uses non-thinking JSON mode for fast, structured popup explanations. With a blank credential API key, imports and the included public-domain demo still work with a small deterministic companion fallback, which makes local development and tests network-independent.
+
+Load the sample book with `bin/rails db:seed`. Imported files are private to the browser's signed learner identity; the sample book is shared.
+
 Rails application scaffolded from the **Plexy** template (Litestack edition): Phlex UI, DaisyUI, Hotwire, and an all-SQLite data plane via [sunfang3/litestack](https://github.com/sunfang3/litestack) **1.1+** (GitHub Packages) plus optional [Honker](https://honker.dev).
 
 ## Stack
