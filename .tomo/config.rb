@@ -22,6 +22,8 @@ puma_host = "127.0.0.1"
 tomo_user = "web5"
 puma_port = Integer("3004")
 git_source_repo = "/home/#{tomo_user}/repos/#{application}.git"
+rails_master_key_path = File.expand_path("../config/master.key", __dir__)
+rails_master_key = File.file?(rails_master_key_path) ? File.read(rails_master_key_path).strip : ""
 github_packages_auth = ENV.fetch("BUNDLE_RUBYGEMS__PKG__GITHUB__COM") do
   pat = ENV.fetch("PAT", "")
   abort "AppEnvironmentMissing: set PAT or BUNDLE_RUBYGEMS__PKG__GITHUB__COM for GitHub Packages" if pat.empty?
@@ -32,6 +34,8 @@ hostname_pattern = /\A(?=.{1,253}\z)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[
 application_pattern = /\A[a-z0-9][a-z0-9_-]{0,62}\z/
 
 abort "AppEnvironmentMissing: APP_HOST must be set in .env" if app_host.empty?
+abort "AppEnvironmentMissing: config/master.key must exist for Rails credentials" if rails_master_key.empty?
+abort "AppEnvironmentInvalid: config/master.key must be 32 hexadecimal characters" unless rails_master_key.match?(/\A\h{32}\z/)
 abort "AppHostInvalid: APP_HOST must be one ASCII DNS hostname" unless hostname_pattern.match?(app_host)
 abort "AppIdentityInvalid: application must be a proxy-safe identifier" unless application_pattern.match?(application)
 abort "AppTargetNotLoopback: puma_host must be exactly 127.0.0.1" unless puma_host == "127.0.0.1"
@@ -76,6 +80,8 @@ set env_vars: {
   RUBY_YJIT_ENABLE: "1",
   BOOTSNAP_CACHE_DIR: "tmp/bootsnap-cache",
   APP_HOST: app_host,
+  # This decrypts Rails credentials on the host; DeepSeek settings remain in credentials.yml.enc.
+  RAILS_MASTER_KEY: TomoRedactedValue.new(rails_master_key),
   # Bundler → rubygems.pkg.github.com/sunfang3 (litestack + honker).
   BUNDLE_RUBYGEMS__PKG__GITHUB__COM: TomoRedactedValue.new(github_packages_auth),
   SECRET_KEY_BASE: :generate_secret
@@ -103,7 +109,7 @@ setup do
   run "git:clone"
   run "git:create_release"
   run "core:symlink_shared"
-# run "assets:install_tailwind"
+  run "assets:install_tailwind"
   run "runtime:check_ruby"
   run "bundler:upgrade_bundler"
   run "bundler:config"
@@ -123,6 +129,7 @@ deploy do
   run "env:update"
   run "git:create_release"
   run "core:symlink_shared"
+  run "assets:install_tailwind"
   run "core:write_release_json"
   run "bundler:config"
   run "litestack:configure_packages_credentials"
