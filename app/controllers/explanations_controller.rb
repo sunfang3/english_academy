@@ -33,7 +33,14 @@ class ExplanationsController < ApplicationController
       )
     end
 
-    render json: lookup.explanation.merge(term: lookup.term, cached:)
+    vocabulary_entry = lookup.vocabulary_entry
+    render json: lookup.explanation.merge(
+      term: lookup.term,
+      cached:,
+      lookup_id: lookup.id,
+      saved: vocabulary_entry.present?,
+      vocabulary_entry_id: vocabulary_entry&.id
+    )
   rescue Deepseek::WordExplainer::Error => error
     render json: { error: error.message }, status: :bad_gateway
   end

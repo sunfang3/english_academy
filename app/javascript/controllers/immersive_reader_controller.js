@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static targets = ["paper", "popover", "term", "result"]
-  static values = { explanationUrl: String }
+  static values = { explanationUrl: String, vocabularyUrl: String }
 
   connect() {
     this.textScale = Number(localStorage.getItem("lumaTextScale") || "1")
@@ -12,6 +12,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.explanationRequest?.abort()
     document.removeEventListener("keydown", this.closeOnEscape)
   }
 
@@ -32,6 +33,12 @@ export default class extends Controller {
   }
 
   async openPopover(term, sentence, rect) {
+    this.explanationRequest?.abort()
+    const request = new AbortController()
+    this.explanationRequest = request
+    this.currentLookupId = null
+    this.currentVocabularyEntryId = null
+    this.currentSaved = false
     this.termTarget.textContent = term
     this.resultTarget.innerHTML = `<div class="explanation-loading"><span></span> Finding the meaning in context…</div>`
     this.popoverTarget.hidden = false
@@ -45,17 +52,26 @@ export default class extends Controller {
           "Accept": "application/json",
           "X-CSRF-Token": document.querySelector("meta[name='csrf-token']")?.content
         },
-        body: JSON.stringify({ term, sentence })
+        body: JSON.stringify({ term, sentence }),
+        signal: request.signal
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || "Explanation unavailable")
+      if (this.explanationRequest !== request) return
+
       this.renderExplanation(data)
     } catch (error) {
+      if (error.name === "AbortError" || this.explanationRequest !== request) return
       this.resultTarget.innerHTML = `<p class="explanation-error">${this.escape(error.message)}</p>`
     }
   }
 
   renderExplanation(data) {
+    this.currentLookupId = Number(data.lookup_id)
+    this.currentVocabularyEntryId = data.vocabulary_entry_id ? Number(data.vocabulary_entry_id) : null
+    this.currentSaved = Boolean(data.saved)
+    const saveLabel = this.currentSaved ? "✓ Saved to My Words" : "Save to My Words"
+
     this.resultTarget.innerHTML = `
       <div class="meaning-row">
         <strong>${this.escape(data.meaning || "")}</strong>
@@ -70,7 +86,74 @@ export default class extends Controller {
         <p>${this.escape(data.simple_english || "")}</p>
       </div>
       <p class="usage-note"><span>✦</span>${this.escape(data.note || "")}</p>
-      <button type="button" class="save-word-button" disabled>Saved to this reading session</button>`
+      <button
+        type="button"
+        class="save-word-button"
+        data-action="immersive-reader#toggleVocabulary"
+        data-saved="${this.currentSaved}"
+        aria-pressed="${this.currentSaved}"
+      >${saveLabel}</button>
+      <p class="save-word-feedback" role="status" aria-live="polite"></p>`
+  }
+
+  async toggleVocabulary(event) {
+    const button = event.currentTarget
+    const lookupId = this.currentLookupId
+    const wasSaved = this.currentSaved
+    const entryId = this.currentVocabularyEntryId
+    if (!lookupId || (wasSaved && !entryId)) return
+
+    button.disabled = true
+    button.setAttribute("aria-busy", "true")
+    button.textContent = wasSaved ? "Removing…" : "Saving…"
+    this.setSaveFeedback("")
+
+    try {
+      const url = wasSaved ? `${this.vocabularyUrlValue.replace(/\/$/, "")}/${entryId}` : this.vocabularyUrlValue
+      const response = await fetch(url, {
+        method: wasSaved ? "DELETE" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+          "X-CSRF-Token": document.querySelector("meta[name='csrf-token']")?.content
+        },
+        body: wasSaved ? undefined : JSON.stringify({ word_lookup_id: lookupId })
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.error || "Could not update My Words. Please try again.")
+      if (this.currentLookupId !== lookupId) return
+
+      this.currentSaved = Boolean(data.saved)
+      this.currentVocabularyEntryId = data.vocabulary_entry_id ? Number(data.vocabulary_entry_id) : null
+      this.updateSaveButton(button)
+      this.setSaveFeedback(this.currentSaved ? "Saved. You can find it in My Words." : "Removed from My Words.")
+    } catch (error) {
+      if (this.currentLookupId !== lookupId) return
+
+      this.currentSaved = wasSaved
+      this.currentVocabularyEntryId = entryId
+      this.updateSaveButton(button)
+      this.setSaveFeedback(error.message, true)
+    } finally {
+      if (this.currentLookupId === lookupId) {
+        button.disabled = false
+        button.removeAttribute("aria-busy")
+      }
+    }
+  }
+
+  updateSaveButton(button) {
+    button.dataset.saved = this.currentSaved
+    button.setAttribute("aria-pressed", this.currentSaved)
+    button.textContent = this.currentSaved ? "✓ Saved to My Words" : "Save to My Words"
+  }
+
+  setSaveFeedback(message, error = false) {
+    const feedback = this.resultTarget.querySelector(".save-word-feedback")
+    if (!feedback) return
+
+    feedback.textContent = message
+    feedback.classList.toggle("error", error)
   }
 
   speak() {

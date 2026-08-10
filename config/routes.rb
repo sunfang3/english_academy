@@ -2,6 +2,7 @@ Rails.application.routes.draw do
   mount RailsIcons::Engine, at: "/rails_icons"
   root "pages#home"
   resources :books, only: %i[new create show]
+  resources :vocabulary_entries, path: "my-words", only: %i[index create destroy]
   get "chapters/:chapter_id/read", to: "readers#show", as: :reader
   post "chapters/:chapter_id/explain", to: "explanations#create", as: :chapter_explanation
   mount ActionCable.server => "/cable"

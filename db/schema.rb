@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_10_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_10_140000) do
   create_table "_honker_dead", id: :integer, default: nil, force: :cascade do |t|
     t.integer "attempts", default: 0, null: false
     t.integer "created_at", default: -> { "unixepoch()" }, null: false
@@ -166,6 +166,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_10_100000) do
     t.index ["learner_id"], name: "index_reading_progresses_on_learner_id"
   end
 
+  create_table "vocabulary_entries", id: :integer, default: nil, force: :cascade do |t|
+    t.text "created_at", limit: 6, null: false
+    t.integer "learner_id", null: false
+    t.text "updated_at", limit: 6, null: false
+    t.integer "word_lookup_id", null: false
+    t.index ["learner_id", "word_lookup_id"], name: "index_vocabulary_entries_on_learner_id_and_word_lookup_id", unique: true
+    t.index ["learner_id"], name: "index_vocabulary_entries_on_learner_id"
+    t.index ["word_lookup_id"], name: "index_vocabulary_entries_on_word_lookup_id"
+  end
+
   create_table "word_lookups", id: :integer, default: nil, force: :cascade do |t|
     t.integer "chapter_id", null: false
     t.text "created_at", limit: 6, null: false
@@ -188,6 +198,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_10_100000) do
   add_foreign_key "reading_progresses", "books"
   add_foreign_key "reading_progresses", "chapters"
   add_foreign_key "reading_progresses", "learners"
+  add_foreign_key "vocabulary_entries", "learners"
+  add_foreign_key "vocabulary_entries", "word_lookups"
   add_foreign_key "word_lookups", "chapters"
   add_foreign_key "word_lookups", "learners"
 end

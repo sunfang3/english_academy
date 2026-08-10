@@ -1,6 +1,7 @@
 class WordLookup < ApplicationRecord
   belongs_to :learner
   belongs_to :chapter
+  has_one :vocabulary_entry, dependent: :destroy
 
   validates :term, :normalized_term, :sentence, presence: true
 

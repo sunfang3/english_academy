@@ -72,7 +72,7 @@ class Views::Pages::Home < Views::Base
       end
       nav(class: "site-nav", aria_label: "Primary navigation") do
         a(href: root_path, class: "active") { "Library" }
-        a(href: "#", aria_disabled: "true") { "My words" }
+        a(href: vocabulary_entries_path) { "My words" }
         a(href: "#", aria_disabled: "true") { "Progress" }
       end
       div(class: "profile-chip") do

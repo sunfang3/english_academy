@@ -14,7 +14,8 @@ class Views::Readers::Show < Views::Base
       class: "reader-page",
       data: {
         controller: "immersive-reader",
-        immersive_reader_explanation_url_value: chapter_explanation_path(@chapter)
+        immersive_reader_explanation_url_value: chapter_explanation_path(@chapter),
+        immersive_reader_vocabulary_url_value: vocabulary_entries_path
       }
     ) do
       render_header
@@ -37,6 +38,7 @@ class Views::Readers::Show < Views::Base
         small { "#{@book.author} · Chapter #{@chapter.position} of #{@book.chapters.count}" }
       end
       div(class: "reader-tools") do
+        a(href: vocabulary_entries_path, class: "reader-words-link") { "My words" }
         button(type: "button", data: { action: "immersive-reader#decreaseText" }, aria_label: "Decrease text size") { "A−" }
         button(type: "button", data: { action: "immersive-reader#increaseText" }, aria_label: "Increase text size") { "A+" }
         span(class: "reader-percent") { "#{@progress.percentage}%" }
